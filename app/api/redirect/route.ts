@@ -30,7 +30,12 @@ async function extractParams(req: Request) {
   const merged = { ...queryParams, ...bodyParams };
 
   const code = merged.code || merged.status || "";
-  const transactionId = merged.transactionId || merged.merchantTransactionId || merged.orderId || "";
+  const transactionId =
+    merged.transactionId ||
+    merged.merchantTransactionId ||
+    merged.merchantOrderId ||
+    merged.orderId ||
+    "";
   const amount = merged.amount || "";
 
   return { code, transactionId, amount, allParams: merged };
@@ -72,13 +77,13 @@ async function handleRedirect(req: Request) {
     });
 
     logger.info(reqId, "Redirecting user to frontend", { targetUrl: targetUrl.toString() });
-    return NextResponse.redirect(targetUrl.toString());
+    return NextResponse.redirect(targetUrl.toString(), 303);
   } catch (err: any) {
     logger.error(reqId, "Redirect processing failed", { error: err.message });
     const targetUrl = UI_BASE.startsWith("http")
       ? new URL(UI_BASE)
       : new URL(UI_BASE, new URL(req.url).origin);
     targetUrl.searchParams.set("error", "processing_failed");
-    return NextResponse.redirect(targetUrl.toString());
+    return NextResponse.redirect(targetUrl.toString(), 303);
   }
 }

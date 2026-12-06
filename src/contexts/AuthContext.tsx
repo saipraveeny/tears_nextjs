@@ -32,10 +32,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const checkUserSession = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/user/profile`, {
-        // Required for cookies to be sent
-        // credentials: "omit" -- actually we run local so we need to ensure proxy or credentials are sent:
-        // Wait, for same-origin dev server we might not need anything, but if different origin, need `credentials: 'include'`
-        credentials: 'include'
+        credentials: 'include',
+        cache: 'no-store',
       });
       if (res.ok) {
         const data = await res.json();

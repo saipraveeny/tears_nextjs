@@ -15,12 +15,17 @@ async function updatePaymentStatusAndNotify(
   requestId: string,
 ) {
   const statusChanged = payment.status !== newStatus;
-  if (statusChanged) {
+  const gatewayAmount =
+    payload?.amount && Number(payload.amount) > 0
+      ? Math.round(Number(payload.amount)) / 100
+      : 0;
+
+  if (statusChanged || (!payment.amount && gatewayAmount > 0)) {
     payment.status = newStatus;
     payment.updatedAt = new Date();
     payment.webhookPayload = payload;
-    if (newStatus === PAYMENT_STATUS.COMPLETED) {
-      payment.notificationSent = false;
+    if ((!payment.amount || Number(payment.amount) <= 0) && gatewayAmount > 0) {
+      payment.amount = gatewayAmount;
     }
 
     await payment.save();
@@ -74,10 +79,13 @@ async function updatePaymentStatusAndNotify(
       );
 
       const fallbackAmount =
-        latestPayment.amount ||
-        (payload?.amount ? payload.amount / 100 : 0) ||
-        payment.amount ||
-        0;
+        (latestPayment.amount && Number(latestPayment.amount) > 0
+          ? Number(latestPayment.amount)
+          : 0) ||
+        gatewayAmount ||
+        (payment.amount && Number(payment.amount) > 0
+          ? Number(payment.amount)
+          : 0);
 
       if (latestPayment.products && latestPayment.products.length > 0) {
         await sendAllNotifications(

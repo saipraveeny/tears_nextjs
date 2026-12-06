@@ -132,6 +132,9 @@ export default function CheckoutPage() {
 
       if (data.redirectUrl && data.merchantOrderId) {
         sessionStorage.setItem("pendingOrderId", data.merchantOrderId);
+        try {
+          localStorage.setItem("pendingOrderId", data.merchantOrderId);
+        } catch (_) {}
         window.location.href = data.redirectUrl;
       } else {
         throw new Error("Invalid response from payment gateway");

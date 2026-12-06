@@ -54,9 +54,20 @@ export async function POST(req: Request) {
 
       if (payment) {
         if (payment.status !== newStatus) {
+          const gatewayAmount =
+            fullPayload?.payload?.amount &&
+            Number(fullPayload.payload.amount) > 0
+              ? Math.round(Number(fullPayload.payload.amount)) / 100
+              : 0;
+
           payment.status = newStatus as any;
           payment.webhookPayload = fullPayload;
-          payment.notificationSent = false;
+          if (
+            (!payment.amount || Number(payment.amount) <= 0) &&
+            gatewayAmount > 0
+          ) {
+            payment.amount = gatewayAmount;
+          }
           payment.updatedAt = new Date();
           await payment.save();
 
@@ -103,12 +114,16 @@ export async function POST(req: Request) {
                 latestPayment.products.length > 0
               ) {
                 const fallbackAmount =
-                  latestPayment.amount ||
-                  (fullPayload?.payload?.amount
-                    ? fullPayload.payload.amount / 100
+                  (latestPayment.amount && Number(latestPayment.amount) > 0
+                    ? Number(latestPayment.amount)
                     : 0) ||
-                  payment.amount ||
-                  0;
+                  (fullPayload?.payload?.amount &&
+                  Number(fullPayload.payload.amount) > 0
+                    ? Math.round(Number(fullPayload.payload.amount)) / 100
+                    : 0) ||
+                  (payment.amount && Number(payment.amount) > 0
+                    ? Number(payment.amount)
+                    : 0);
 
                 await sendAllNotifications(
                   latestPayment.merchantOrderId,

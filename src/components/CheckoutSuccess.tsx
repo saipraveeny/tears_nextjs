@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { API_BASE, MAX_POLLS, POLLS_FREQUENCY_IN_MS } from "../utils/constants";
 import {
   CheckCircle,
@@ -20,6 +20,15 @@ const CheckoutSuccess = ({ onOrderSuccess, onCartClear }) => {
 
   const [transactionId, setTransactionId] = useState(null);
   const [orderId, setOrderId] = useState(null);
+  const [initialized, setInitialized] = useState(false);
+
+  const onOrderSuccessRef = useRef(onOrderSuccess);
+  const onCartClearRef = useRef(onCartClear);
+
+  useEffect(() => {
+    onOrderSuccessRef.current = onOrderSuccess;
+    onCartClearRef.current = onCartClear;
+  }, [onOrderSuccess, onCartClear]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -30,49 +39,68 @@ const CheckoutSuccess = ({ onOrderSuccess, onCartClear }) => {
         params.get("merchantOrderId") ||
         params.get("merchantTransactionId");
 
-      // Try to get from sessionStorage (will be there if redirect happened immediately)
+      // Try to get from sessionStorage / localStorage as fallback
       const sessionOid = sessionStorage.getItem("pendingOrderId");
+      let localOid = null;
+      try {
+        localOid = localStorage.getItem("pendingOrderId");
+      } catch (_) {}
 
       console.log("CheckoutSuccess - Extracted IDs:", {
         transactionId: txnId,
         urlOrderId: oid,
         sessionOrderId: sessionOid,
+        localOrderId: localOid,
         urlParams: Object.fromEntries(params),
       });
 
       setTransactionId(txnId);
-      setOrderId(oid || sessionOid);
-      setLoadingStatus(true);
+      setOrderId(oid || sessionOid || localOid);
+      setInitialized(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!initialized) return;
+
+    const currentOrderId = orderId || transactionId;
+    if (!currentOrderId) {
+      setLoadingStatus(false);
+      setError(
+        "No Order ID found in the redirect. If your payment was debited, please check 'My Orders' or contact support at tearshxd@gmail.com.",
+      );
+      console.error("CheckoutSuccess - Missing order details:", {
+        orderId,
+        transactionId,
+      });
+      return;
+    }
+
     let timeoutId;
     let isMounted = true;
+    let attempts = 0;
+
+    const clearPendingOrderStorage = () => {
+      try {
+        sessionStorage.removeItem("pendingOrderId");
+        localStorage.removeItem("pendingOrderId");
+      } catch (_) {}
+    };
 
     const fetchStatus = async () => {
-      try {
-        // Use the current state values or passed props
-        const currentOrderId = orderId || transactionId;
-        if (!currentOrderId) {
-          setLoadingStatus(false);
-          setError(
-            "No Order ID found. Please contact support with your email: tearshxd@gmail.com",
-          );
-          console.error("CheckoutSuccess - Missing order details:", {
-            orderId,
-            transactionId,
-            sessionStorage: sessionStorage.getItem("pendingOrderId"),
-          });
-          return;
-        }
+      if (!isMounted) return;
+      attempts += 1;
+      setPollCount(attempts);
 
+      try {
         const query = transactionId
           ? `orderIds=${encodeURIComponent(transactionId)}`
           : `orderIds=${encodeURIComponent(orderId)}`;
 
         const res = await fetch(`${API_BASE}/api/status?${query}`, {
           method: "POST",
+          credentials: "include",
+          cache: "no-store",
         });
         if (!res.ok) throw new Error("Status check failed");
 
@@ -81,68 +109,61 @@ const CheckoutSuccess = ({ onOrderSuccess, onCartClear }) => {
           (json.updated && json.updated[0]) ||
           (json.updatedPayments && json.updatedPayments[0]);
 
-        if (isMounted) {
-          if (payment) {
-            setStatusData(payment);
-            const st = payment.status;
+        if (!isMounted) return;
+
+        if (payment) {
+          setStatusData(payment);
+          const st = payment.status;
+
+          if (
+            ["COMPLETED", "FAILED", "SUCCESS", "PAYMENT_SUCCESS"].includes(st)
+          ) {
+            setLoadingStatus(false);
+            clearPendingOrderStorage();
 
             if (
-              ["COMPLETED", "FAILED", "SUCCESS", "PAYMENT_SUCCESS"].includes(st)
+              st === "COMPLETED" ||
+              st === "SUCCESS" ||
+              st === "PAYMENT_SUCCESS"
             ) {
-              setLoadingStatus(false);
-              if (
-                st === "COMPLETED" ||
-                st === "SUCCESS" ||
-                st === "PAYMENT_SUCCESS"
-              ) {
-                onOrderSuccess?.({
-                  id: payment.merchantOrderId,
-                  total: payment.amount,
-                });
-                onCartClear?.();
-                sessionStorage.removeItem("pendingOrderId");
-              } else if (st === "FAILED") {
-                // Payment failed - don't set error, let the page render the failure UI with retry button
-                console.log("❌ Payment failed - rendering failure page");
-                setLoadingStatus(false);
-                sessionStorage.removeItem("pendingOrderId");
-              }
-            } else {
-              if (pollCount < MAX_POLLS) {
-                setPollCount((prev) => prev + 1);
-                timeoutId = setTimeout(fetchStatus, POLLS_FREQUENCY_IN_MS);
-              } else {
-                setLoadingStatus(false);
-                setError("Verification timed out. Please contact support.");
-              }
+              onOrderSuccessRef.current?.({
+                id: payment.merchantOrderId,
+                total: payment.amount,
+              });
+              onCartClearRef.current?.();
+            } else if (st === "FAILED") {
+              console.log("❌ Payment failed - rendering failure page");
             }
-          } else {
-            if (pollCount < MAX_POLLS) {
-              setPollCount((prev) => prev + 1);
-              timeoutId = setTimeout(fetchStatus, POLLS_FREQUENCY_IN_MS);
-            }
+            return;
           }
         }
-      } catch (err) {
-        if (pollCount < MAX_POLLS && isMounted) {
+
+        if (attempts < MAX_POLLS) {
           timeoutId = setTimeout(fetchStatus, POLLS_FREQUENCY_IN_MS);
-        } else if (isMounted) {
+        } else {
           setLoadingStatus(false);
-          setError(err.message);
+          setError(
+            "Verification timed out. Please check 'My Orders' or contact support at tearshxd@gmail.com.",
+          );
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        if (attempts < MAX_POLLS) {
+          timeoutId = setTimeout(fetchStatus, POLLS_FREQUENCY_IN_MS);
+        } else {
+          setLoadingStatus(false);
+          setError(err.message || "Failed to verify payment status.");
         }
       }
     };
 
-    // Only start polling if we have an order ID
-    if (orderId || transactionId) {
-      fetchStatus();
-    }
+    fetchStatus();
 
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [orderId, transactionId, pollCount, onOrderSuccess, onCartClear]);
+  }, [initialized, orderId, transactionId]);
 
   if (loadingStatus) {
     return (

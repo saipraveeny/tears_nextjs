@@ -92,8 +92,11 @@ export async function POST(req: Request) {
     const merchantOrderId = client.generateOrderId("TRS");
 
     const origin = req.headers.get("origin") || "https://tears.co.in";
-    const redirectUrl =
+    const baseRedirectUrl =
       process.env.PHONEPE_REDIRECT_URL || `${origin}/api/redirect`;
+    const redirectUrlObj = new URL(baseRedirectUrl);
+    redirectUrlObj.searchParams.set("orderId", merchantOrderId);
+    const redirectUrl = redirectUrlObj.toString();
     const webhookUrl = process.env.WEBHOOK_URL || `${origin}/api/webhook`;
 
     console.log(`[${requestId}] Payment config:`, {
