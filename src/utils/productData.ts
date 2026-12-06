@@ -27,7 +27,7 @@ export const ALL_PRODUCTS = [
       "Classic green chilli with citrus undertones, with coriander seeds, black pepper, capsicum and kaffir lime",
     heatLevel: 2,
     rating: 4.7,
-    price: "₹250.00",
+    price: "₹1.00",
     color: "#548c50",
     features: ["Green chilli", "Lemon", "Balanced Heat", "Versatile"],
     image: greenImage,
