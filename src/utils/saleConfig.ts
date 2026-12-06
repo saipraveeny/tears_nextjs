@@ -13,10 +13,10 @@ export const SALE_CONFIG = {
   enabled: true, // <-- SET TO `false` TO DISABLE THE ENTIRE SALE INSTANTLY
   name: "Christmas & New Year Sale",
   shortLabel: "HOLIDAY DROP",
-  badgeText: "20% OFF",
-  discountPercent: 20,
+  badgeText: "40% OFF",
+  discountPercent: 40,
   bannerHeadline: "CHRISTMAS & NEW YEAR EXCLUSIVE",
-  bannerSubtext: "20% OFF ALL HOT SAUCES & MERCH • AUTO-APPLIED",
+  bannerSubtext: "40% OFF ALL HOT SAUCES & MERCH • AUTO-APPLIED",
   endDate: "2027-01-05T23:59:59+05:30",
 } as const;
 

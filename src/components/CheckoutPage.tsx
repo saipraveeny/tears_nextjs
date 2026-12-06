@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { computeCartTotals, formatCurrency } from "../utils/cartUtils";
+import { SALE_CONFIG, isSaleActive, getSalePrice, parsePriceNumber, formatRupees } from "../utils/saleConfig";
 import { PAYMENT_METHODS } from "../utils/constants";
 import { MapPin, CreditCard, Wallet, Home, Briefcase, Plus, CheckCircle2, XCircle } from "lucide-react";
 
@@ -17,7 +18,8 @@ const CheckoutPage = ({
   onInputKeyDown,
   onSubmit,
 }) => {
-  const { total, discountAmount } = computeCartTotals(cart);
+  const { total, discountAmount, saleDiscount } = computeCartTotals(cart);
+  const saleActive = isSaleActive();
   const [showSavedAddresses, setShowSavedAddresses] = useState(false);
 
   const handleSelectAddress = (addr) => {
@@ -316,7 +318,20 @@ const CheckoutPage = ({
                         <p style={{ margin: 0, fontWeight: "700", fontSize: "14px", color: "#fff" }}>{item.name}</p>
                         <p style={{ margin: 0, fontSize: "12px", color: "#888" }}>Qty: {item.qty} • {item.size}</p>
                       </div>
-                      <div style={{ fontWeight: "700", fontSize: "14px", color: "#fff" }}>{item.price}</div>
+                      <div style={{ fontWeight: "700", fontSize: "14px", color: "#fff", textAlign: "right" }}>
+                        {saleActive && getSalePrice(item.price) < parsePriceNumber(item.price) ? (
+                          <>
+                            <div style={{ fontSize: "11px", color: "#666", textDecoration: "line-through" }}>
+                              {item.price}
+                            </div>
+                            <div style={{ color: "#f5d080" }}>
+                              {formatRupees(getSalePrice(item.price))}
+                            </div>
+                          </>
+                        ) : (
+                          item.price
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -327,8 +342,12 @@ const CheckoutPage = ({
                     <span style={{ color: "#fff" }}>{formatCurrency(total + discountAmount)}</span>
                   </div>
                   {discountAmount > 0 && (
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", color: "#4cd964" }}>
-                      <span>Discount</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px", color: saleActive && saleDiscount > 0 ? "#f5d080" : "#4cd964", fontWeight: 600 }}>
+                      <span>
+                        {saleActive && saleDiscount > 0
+                          ? `${SALE_CONFIG.name} (${SALE_CONFIG.badgeText})`
+                          : "Discount"}
+                      </span>
                       <span>-{formatCurrency(discountAmount)}</span>
                     </div>
                   )}

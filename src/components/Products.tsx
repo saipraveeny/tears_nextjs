@@ -5,10 +5,11 @@ import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Flame, Star, ShoppingCart, Eye, X, Minus, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Flame, Star, ShoppingCart, Eye, X, Minus, Plus, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 
 import { ALL_PRODUCTS } from "@/utils/productData";
 import { useCart } from "@/hooks/useCart";
+import { SALE_CONFIG, isSaleActive, getSalePrice, parsePriceNumber, formatRupees } from "@/utils/saleConfig";
 
 interface ProductsProps {
   addToCart: (product: any, qty: number) => void;
@@ -58,6 +59,10 @@ const ProductCard = ({ product, addToCart, cart, updateQty, openCart, itemVarian
   };
 
   const inCart = cart.find((item) => item.id === product.id);
+  const saleActive = isSaleActive();
+  const originalPriceNum = parsePriceNumber(product.price);
+  const salePriceNum = getSalePrice(originalPriceNum);
+  const hasDiscount = saleActive && salePriceNum < originalPriceNum;
 
   return (
     <motion.div
@@ -70,6 +75,34 @@ const ProductCard = ({ product, addToCart, cart, updateQty, openCart, itemVarian
         style={{ "--product-color": product.color } as any}
       >
         <div className="premium-product-image-container">
+          {saleActive && (
+            <div
+              style={{
+                position: "absolute",
+                top: "16px",
+                left: "16px",
+                zIndex: 12,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "5px 11px",
+                borderRadius: "999px",
+                background: "linear-gradient(135deg, rgba(20, 6, 8, 0.92), rgba(92, 15, 27, 0.92))",
+                border: "1px solid rgba(245, 208, 128, 0.65)",
+                boxShadow: "0 6px 20px rgba(0, 0, 0, 0.45)",
+                backdropFilter: "blur(10px)",
+                color: "#f8dfa0",
+                fontSize: "10px",
+                fontWeight: 800,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                pointerEvents: "none",
+              }}
+            >
+              <Sparkles size={11} />
+              {SALE_CONFIG.badgeText}
+            </div>
+          )}
           <div className="premium-product-glow" style={{ background: product.color, position: 'absolute', width: '60%', height: '60%', filter: 'blur(60px)', opacity: 0.2, zIndex: 0, pointerEvents: 'none' }} />
           
           {currentMedia?.type === 'video' ? (
@@ -191,8 +224,19 @@ const ProductCard = ({ product, addToCart, cart, updateQty, openCart, itemVarian
           </div>
 
           <div className="premium-product-footer-row">
-            <div className="premium-product-price">
-              {product.price}
+            <div className="premium-product-price" style={{ display: "flex", alignItems: "baseline", gap: "8px", flexWrap: "wrap" }}>
+              {hasDiscount ? (
+                <>
+                  <span style={{ color: "#f8dfa0", fontWeight: 900 }}>
+                    {formatRupees(salePriceNum)}
+                  </span>
+                  <span style={{ fontSize: "0.72em", color: "rgba(255,255,255,0.4)", textDecoration: "line-through", fontWeight: 500 }}>
+                    {product.price}
+                  </span>
+                </>
+              ) : (
+                product.price
+              )}
             </div>
             {product.available ? (
               inCart && inCart.qty > 0 ? (
@@ -338,6 +382,28 @@ const Products: React.FC<ProductsProps> = ({
           transition={{ duration: 0.8, ease: "easeOut" }}
           style={{ marginBottom: "2rem" }}
         >
+          {isSaleActive() && (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "6px 16px",
+                borderRadius: "999px",
+                background: "linear-gradient(135deg, rgba(92,15,27,0.55), rgba(20,6,8,0.85))",
+                border: "1px solid rgba(245, 208, 128, 0.45)",
+                color: "#f8dfa0",
+                fontSize: "11px",
+                fontWeight: 800,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                marginBottom: "14px",
+              }}
+            >
+              <Sparkles size={13} />
+              {SALE_CONFIG.name} • {SALE_CONFIG.badgeText} Sitewide
+            </div>
+          )}
           <h2 className="section-title">
             Our <span className="text-gradient">Collection</span>
           </h2>

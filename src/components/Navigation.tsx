@@ -16,6 +16,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../hooks/useCart";
 import { NAV_ITEMS } from "../utils/constants";
+import HolidaySaleBanner from "./HolidaySaleBanner";
+import { isSaleActive } from "../utils/saleConfig";
 
 interface NavigationProps {
   logo?: string;
@@ -80,13 +82,20 @@ const Navigation: React.FC<NavigationProps> = ({ logo }) => {
     }
   };
 
+  const saleActive = isSaleActive();
+
   return (
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       className={`navbar ${scrollY > 50 ? "navbar-scrolled" : ""}`}
+      style={saleActive ? { paddingTop: 0 } : undefined}
     >
-      <div className="nav-container">
+      <HolidaySaleBanner />
+      <div
+        className="nav-container"
+        style={saleActive ? { paddingTop: "0.75rem" } : undefined}
+      >
         <motion.div
           className="nav-logo"
           onClick={() => {

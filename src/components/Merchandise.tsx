@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { ShoppingCart, Eye, ChevronLeft, ChevronRight, X, Minus, Plus } from "lucide-react";
+import { ShoppingCart, Eye, ChevronLeft, ChevronRight, X, Minus, Plus, Sparkles } from "lucide-react";
 
 import { useCart } from "@/hooks/useCart";
+import { SALE_CONFIG, isSaleActive, getSalePrice, parsePriceNumber, formatRupees } from "@/utils/saleConfig";
 import "./Merchandise.css";
 
 
@@ -114,6 +115,33 @@ const Merchandise: React.FC<MerchandiseProps> = ({ addToCart, openCart }) => {
             >
               <div className="premium-merchandise-glass">
                 <div className="merchandise-image-container">
+                  {isSaleActive() && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "14px",
+                        left: "14px",
+                        zIndex: 12,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "5px",
+                        padding: "5px 11px",
+                        borderRadius: "999px",
+                        background: "linear-gradient(135deg, rgba(20, 6, 8, 0.92), rgba(92, 15, 27, 0.92))",
+                        border: "1px solid rgba(245, 208, 128, 0.65)",
+                        boxShadow: "0 6px 20px rgba(0, 0, 0, 0.45)",
+                        color: "#f8dfa0",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        pointerEvents: "none",
+                      }}
+                    >
+                      <Sparkles size={11} />
+                      {SALE_CONFIG.badgeText}
+                    </div>
+                  )}
                   <div className="premium-merchandise-glow" style={{ background: product.color }} />
                   <motion.img
                     key={imageIndex[product.id] || 0}
@@ -228,7 +256,20 @@ const Merchandise: React.FC<MerchandiseProps> = ({ addToCart, openCart }) => {
                     </div>
 
                     <div className="merchandise-footer-row">
-                      <span className="merchandise-price">{product.price}</span>
+                      <span className="merchandise-price" style={{ display: "inline-flex", alignItems: "baseline", gap: "8px", flexWrap: "wrap" }}>
+                        {isSaleActive() && getSalePrice(product.price) < parsePriceNumber(product.price) ? (
+                          <>
+                            <span style={{ color: "#f8dfa0", fontWeight: 900 }}>
+                              {formatRupees(getSalePrice(product.price))}
+                            </span>
+                            <span style={{ fontSize: "0.72em", color: "rgba(255,255,255,0.4)", textDecoration: "line-through", fontWeight: 500 }}>
+                              {product.price}
+                            </span>
+                          </>
+                        ) : (
+                          product.price
+                        )}
+                      </span>
                       
                       {product.available ? (
                         (() => {

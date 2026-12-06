@@ -9,6 +9,7 @@ import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { API_BASE } from "@/utils/constants";
 import { computeCartTotals } from "@/utils/cartUtils";
 import { ALL_PRODUCTS } from "@/utils/productData";
+import { getSalePrice } from "@/utils/saleConfig";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -94,13 +95,14 @@ export default function CheckoutPage() {
         }
 
         const qty = Number(it.qty ?? it.quantity ?? 1) || 1;
+        const effectiveUnitPrice = getSalePrice(parsedPrice);
         return {
           productId: String(it.id ?? it.productId ?? ""),
           name: it.name,
           size: it.size || "",
           quantity: qty,
-          amount: parsedPrice,
-          price: parsedPrice,
+          amount: effectiveUnitPrice,
+          price: effectiveUnitPrice,
           image: it.image || "",
         };
       });

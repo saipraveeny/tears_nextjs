@@ -1,3 +1,5 @@
+import { isSaleActive, getSalePrice, parsePriceNumber } from "./saleConfig";
+
 /**
  * Cart utility functions
  */
@@ -20,16 +22,35 @@ export const computeCartTotals = (cartItems) => {
   const bundleSets = Math.min(greenCount, wildCount, glitchCount);
   const bundleDiscount = bundleSets * 100;
 
-  const discountAmount = greenDiscount + bundleDiscount;
+  const promoDiscount = greenDiscount + bundleDiscount;
 
   const totalBeforeDiscount = cartItems.reduce(
-    (sum, item) =>
-      sum + parseFloat(String(item.price).replace(/[^\d.]/g, "")) * item.qty,
+    (sum, item) => sum + parsePriceNumber(item.price) * item.qty,
     0,
   );
 
-  const total = totalBeforeDiscount - discountAmount;
-  return { total, discountAmount, totalBeforeDiscount };
+  // Christmas & New Year Sale (20% off sitewide when SALE_CONFIG.enabled === true)
+  const saleActive = isSaleActive();
+  const saleDiscount = saleActive
+    ? cartItems.reduce((sum, item) => {
+        const orig = parsePriceNumber(item.price);
+        const saleUnit = getSalePrice(orig);
+        return sum + Math.max(0, orig - saleUnit) * item.qty;
+      }, 0)
+    : 0;
+
+  const discountAmount = promoDiscount + saleDiscount;
+  const rawTotal = totalBeforeDiscount - discountAmount;
+  const total =
+    cartItems.length > 0 ? Math.max(1, Math.round(rawTotal * 100) / 100) : 0;
+
+  return {
+    total,
+    discountAmount,
+    totalBeforeDiscount,
+    saleDiscount,
+    promoDiscount,
+  };
 };
 
 export const formatCurrency = (amount) => {

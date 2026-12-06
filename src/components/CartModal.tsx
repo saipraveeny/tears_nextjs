@@ -3,6 +3,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { computeCartTotals, formatCurrency } from "../utils/cartUtils";
+import { SALE_CONFIG, isSaleActive, getSalePrice, parsePriceNumber, formatRupees } from "../utils/saleConfig";
 import { useAuth } from "../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { Trash2, X } from "lucide-react";
@@ -16,7 +17,8 @@ const CartModal = ({
   onClearCart,
   onCheckout,
 }) => {
-  const { total, discountAmount } = computeCartTotals(cart);
+  const { total, discountAmount, saleDiscount } = computeCartTotals(cart);
+  const saleActive = isSaleActive();
   const { requireAuth } = useAuth();
   const router = useRouter();
 
@@ -49,7 +51,20 @@ const CartModal = ({
                   <div className="cart-item" key={item.cartItemId || item.id}>
                     <div className="cart-item-info">
                       <span className="cart-item-name">{item.name}{item.size && ` (${item.size})`}</span>
-                      <span className="cart-item-price">{item.price}</span>
+                      <span className="cart-item-price">
+                        {saleActive && getSalePrice(item.price) < parsePriceNumber(item.price) ? (
+                          <>
+                            <span style={{ textDecoration: "line-through", opacity: 0.5, marginRight: "6px", fontSize: "0.85em" }}>
+                              {item.price}
+                            </span>
+                            <span style={{ color: "#f5d080", fontWeight: 700 }}>
+                              {formatRupees(getSalePrice(item.price))}
+                            </span>
+                          </>
+                        ) : (
+                          item.price
+                        )}
+                      </span>
                     </div>
                     <div className="cart-item-controls">
                       <button
@@ -82,9 +97,13 @@ const CartModal = ({
                   <div>Total: {formatCurrency(total)}</div>
                   {discountAmount > 0 && (
                     <div className="discount-applied">
-                      <span className="discount-text">Discount Applied: </span>
+                      <span className="discount-text">
+                        {saleActive && saleDiscount > 0
+                          ? `${SALE_CONFIG.name} (${SALE_CONFIG.badgeText}): `
+                          : "Discount Applied: "}
+                      </span>
                       <span className="discount-amount">
-                        ₹{discountAmount.toFixed(2)}
+                        -₹{discountAmount.toFixed(2)}
                       </span>
                     </div>
                   )}
